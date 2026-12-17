@@ -1,0 +1,45 @@
+#:schema https://www.schemastore.org/prek.json
+
+default_install_hook_types = ["pre-commit", "commit-msg"]
+
+# Shell script linting (ShellCheck) & formatting (shfmt)
+[[repos]]
+repo = "https://github.com/koalaman/shellcheck-precommit"
+rev = "v0.11.0"
+hooks = [{ id = "shellcheck" }]
+
+[[repos]]
+repo = "https://github.com/scop/pre-commit-shfmt"
+rev = "v3.14.1-1"
+hooks = [{ id = "shfmt", args = ["-w", "-s", "-i", "2"] }]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "oxfmt"
+name = "frontend formatting"
+entry = "bun run vp fmt"
+args = ["--check"]
+language = "system"
+files = '\.(?:[cm]?[jt]sx?|jsonc?|css|md|ya?ml)$'
+exclude = '^(dist|node_modules|\.astro|\.cloudflare|\.agents|\.cursor|\.github|\.vscode|\.zed)/'
+require_serial = true
+
+[[repos.hooks]]
+id = "oxlint"
+name = "frontend lint"
+entry = "bun run vp lint"
+language = "system"
+files = '\.(?:[cm]?[jt]sx?)$'
+exclude = '^(dist|node_modules|\.astro|\.cloudflare|\.agents|\.cursor|\.github|\.vscode|\.zed)/'
+require_serial = true
+
+# Gitmoji Commit Message Linter
+[[repos.hooks]]
+id = "commitlint-gitmoji"
+name = "Check Gitmoji format"
+entry = 'bun commitlint --edit "$(realpath "$1")"'
+shell = "sh"
+language = "system"
+stages = ["commit-msg"]

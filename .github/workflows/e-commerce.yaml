@@ -1,0 +1,70 @@
+name: Deploy `e-commerce`
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bun/e-commerce/**"
+      - ".github/workflows/e-commerce.yaml"
+
+  pull_request:
+    branches: [main]
+    paths:
+      - "bun/e-commerce/**"
+
+  workflow_dispatch:
+
+  repository_dispatch:
+    types: [redeploy]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        working-directory: bun/e-commerce
+
+      - name: Test
+        run: bun run test
+        working-directory: bun/e-commerce
+
+      - name: Build
+        run: bun run build
+        working-directory: bun/e-commerce
+        env:
+          PUBLIC_MEDUSA_BACKEND_URL: ${{ vars.PUBLIC_MEDUSA_BACKEND_URL }}
+          PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${{ vars.PUBLIC_MEDUSA_PUBLISHABLE_KEY }}
+          DEFAULT_REGION: ${{ vars.DEFAULT_REGION }}
+          PUBLIC_STRIPE_KEY: ${{ vars.PUBLIC_STRIPE_KEY }}
+          S3_DOMAIN: ${{ vars.S3_DOMAIN }}
+          PUBLIC_INPOST_GEOWIDGET_TOKEN: ${{ vars.PUBLIC_INPOST_GEOWIDGET_TOKEN }}
+          PUBLIC_INPOST_SANDBOX: ${{ vars.PUBLIC_INPOST_SANDBOX }}
+
+      - name: Deploy to Cloudflare Workers
+        if: github.event_name != 'pull_request'
+        run: bunx cf deploy
+        working-directory: bun/e-commerce
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy preview to Cloudflare Workers
+        if: github.event_name == 'pull_request'
+        run: bunx cf deploy --mode preview
+        working-directory: bun/e-commerce
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

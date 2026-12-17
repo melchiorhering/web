@@ -1,0 +1,21 @@
+#:schema https://www.schemastore.org/prek.json
+
+default_install_hook_types = ["pre-commit", "commit-msg"]
+
+# Shared, language-agnostic checks for the whole monorepo.
+# App-specific formatting and linting live in each project's own prek.toml.
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-added-large-files", args = ["--maxkb=5000"] },
+  { id = "check-case-conflict" },
+  { id = "check-jsonc", args = ["--allow-trailing-commas"] },
+  { id = "check-merge-conflict" },
+  { id = "check-toml" },
+  { id = "check-yaml" },
+  { id = "detect-private-key" },
+  { id = "end-of-file-fixer" },
+  { id = "mixed-line-ending" },
+  { id = "trailing-whitespace" },
+]
